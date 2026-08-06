@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Hand Flap — Flappy Bird by gesture</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky-top:#1b1035;
+    --sky-mid:#6a2c70;
+    --sky-bottom:#ff8a5b;
+    --bird:#ffd23f;
+    --bird-outline:#2b1055;
+    --pipe:#0c8f6e;
+    --pipe-dark:#086b53;
+    --pipe-glow:#4fd8ae;
+    --cream:#fff6e8;
+    --coral:#ff5d73;
+    --panel:rgba(27,16,53,0.86);
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;
+    height:100%;
+    background:#0d0818;
+    font-family:'Inter',sans-serif;
+    color:var(--cream);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+  }
+  #stage{
+    position:relative;
+    width:420px;
+    height:640px;
+    max-width:100vw;
+    max-height:100vh;
+    border-radius:18px;
+    overflow:hidden;
+    box-shadow:0 0 0 2px rgba(255,255,255,0.06), 0 30px 60px rgba(0,0,0,0.5);
+  }
+  canvas#game{
+    display:block;
+    width:100%;
+    height:100%;
+    touch-action:none;
+  }
+  #camWrap{
+    position:absolute;
+    top:14px;
+    right:14px;
+    width:112px;
+    height:84px;
+    border-radius:12px;
+    overflow:hidden;
+    border:2px solid rgba(255,210,63,0.55);
+    box-shadow:0 4px 14px rgba(0,0,0,0.4);
+    background:#000;
+    transition:border-color 0.15s ease;
+    z-index:10;
+  }
+  #camWrap.flap{ border-color:var(--coral); }
+  #camVideo{
+    position:absolute;
+    top:0; left:0;
+    width:100%; height:100%;
+    object-fit:cover;
+    transform:scaleX(-1);
+    opacity:0.9;
+  }
+  #camOverlay{
+    position:absolute;
+    top:0; left:0;
+    width:100%; height:100%;
+  }
+  #handHint{
+    position:absolute;
+    left:14px;
+    top:14px;
+    z-index:10;
+    font-family:'Fredoka',sans-serif;
+    font-size:12px;
+    font-weight:500;
+    padding:5px 10px;
+    border-radius:20px;
+    background:rgba(0,0,0,0.35);
+    letter-spacing:0.02em;
+  }
+  #handHint .dot{
+    display:inline-block;
+    width:7px;height:7px;
+    border-radius:50%;
+    margin-right:6px;
+    background:#ff5d73;
+    vertical-align:middle;
+  }
+  #handHint.ok .dot{ background:#4fd8ae; }
+  .overlay{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:32px;
+    background:var(--panel);
+    backdrop-filter:blur(2px);
+  }
+  .overlay.hidden{ display:none; }
+  .overlay h1{
+    font-family:'Fredoka',sans-serif;
+    font-weight:700;
+    font-size:30px;
+    margin:0 0 6px;
+    color:var(--cream);
+  }
+  .overlay p{
+    font-size:14px;
+    line-height:1.6;
+    color:rgba(255,246,232,0.8);
+    max-width:280px;
+    margin:0 0 18px;
+  }
+  .wing{
+    font-size:44px;
+    margin-bottom:10px;
+    filter:drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+  }
+  button.primary{
+    font-family:'Fredoka',sans-serif;
+    font-weight:600;
+    font-size:16px;
+    color:#2b1055;
+    background:var(--bird);
+    border:none;
+    padding:12px 28px;
+    border-radius:30px;
+    cursor:pointer;
+    box-shadow:0 6px 0 #c99a1e, 0 8px 18px rgba(0,0,0,0.35);
+    transition:transform 0.08s ease;
+  }
+  button.primary:active{ transform:translateY(4px); box-shadow:0 2px 0 #c99a1e; }
+  .score-big{
+    font-family:'Fredoka',sans-serif;
+    font-weight:700;
+    font-size:52px;
+    color:var(--bird);
+    margin:6px 0 2px;
+  }
+  .score-label{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    color:rgba(255,246,232,0.6);
+    margin-bottom:18px;
+  }
+  #scoreHud{
+    position:absolute;
+    top:18px;
+    left:50%;
+    transform:translateX(-50%);
+    font-family:'Fredoka',sans-serif;
+    font-weight:700;
+    font-size:38px;
+    color:var(--cream);
+    text-shadow:0 3px 0 rgba(0,0,0,0.25);
+    z-index:2;
+  }
+  .err{ color:#ffb4b4; font-size:13px; margin-top:-6px; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="game" width="420" height="640"></canvas>
+  <div id="scoreHud">0</div>
+
+  <div id="camWrap">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="camOverlay" width="112" height="84"></canvas>
+  </div>
+  <div id="handHint"><span class="dot"></span><span id="handHintText">no hand</span></div>
+
+  <div class="overlay" id="introOverlay">
+    <div class="wing">✌️→🐦</div>
+    <h1>Hand control</h1>
+    <p>Move your hand up and down in front of the camera — the bird follows your hand's height directly. Hold up two fingers (like a peace sign) for a moment to start.</p>
+    <button class="primary" id="startCamBtn">Turn on camera</button>
+    <p class="err" id="camErr"></p>
+  </div>
+
+  <div class="overlay hidden" id="readyOverlay">
+    <div class="wing">🐦</div>
+    <h1>Ready to fly</h1>
+    <p>Camera's on. Hold up two fingers and keep them steady for a moment to launch — then move your hand up and down to steer.</p>
+  </div>
+
+  <div class="overlay hidden" id="gameoverOverlay">
+    <h1>You crashed</h1>
+    <div class="score-big" id="finalScore">0</div>
+    <div class="score-label">Best: <span id="bestScore">0</span></div>
+    <p>Hold up two fingers to try again.</p>
+    <button class="primary" id="restartBtn">Restart</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script>
+const gameCanvas = document.getElementById('game');
+const ctx = gameCanvas.getContext('2d');
+const W = gameCanvas.width, H = gameCanvas.height;
+
+const camVideo = document.getElementById('camVideo');
+const camOverlay = document.getElementById('camOverlay');
+const camCtx = camOverlay.getContext('2d');
+const camWrap = document.getElementById('camWrap');
+const handHint = document.getElementById('handHint');
+const handHintText = document.getElementById('handHintText');
+
+const introOverlay = document.getElementById('introOverlay');
+const readyOverlay = document.getElementById('readyOverlay');
+const gameoverOverlay = document.getElementById('gameoverOverlay');
+const scoreHud = document.getElementById('scoreHud');
+const finalScoreEl = document.getElementById('finalScore');
+const bestScoreEl = document.getElementById('bestScore');
+const camErr = document.getElementById('camErr');
+
+const BIRD_X = 110;
+const GRAVITY = 0.45;
+const FLAP_IMPULSE = -8.6;
+const PIPE_WIDTH = 66;
+const PIPE_GAP = 178;
+const BASE_PIPE_SPEED = 2.7;
+const PIPE_INTERVAL_FRAMES = 100;
+const GROUND_H = 70;
+
+let birdY = H/2, birdVel = 0, birdRot = 0;
+let pipes = [];
+let particles = [];
+let score = 0;
+let best = Number(localStorage.getItem('handFlapBest') || 0);
+bestScoreEl.textContent = best;
+let frame = 0;
+let gameState = 'intro';
+let gameOverTime = 0;
+let pipeSpeed = BASE_PIPE_SPEED;
+
+let prevHandY = null, prevHandT = null;
+let handPresent = false;
+let handTargetY = null;
+const PLAY_TOP_MARGIN = 26;
+const PLAY_BOTTOM_MARGIN = GROUND_H + 26;
+const SMOOTHING = 0.28;
+let flapRipple = null;
+let twoFingerHeldSince = null;
+let twoFingerConsumed = false;
+const TWO_FINGER_HOLD_MS = 450;
+
+function mapHandToBirdY(ny){
+  const clamped = Math.max(0, Math.min(1, ny));
+  return PLAY_TOP_MARGIN + clamped * (H - PLAY_TOP_MARGIN - PLAY_BOTTOM_MARGIN);
+}
+
+function countExtendedFingers(lm){
+  const tips = [8,12,16,20];
+  const pips = [6,10,14,18];
+  let count = 0;
+  for(let i=0;i<4;i++){
+    if(lm[tips[i]].y < lm[pips[i]].y - 0.02) count++;
+  }
+  return count;
+}
+
+function spawnPipe(){
+  const margin = 60;
+  const gapY = margin + Math.random() * (H - GROUND_H - margin*2 - PIPE_GAP);
+  pipes.push({ x: W + 20, gapY, scored:false });
+}
+
+function spawnFeathers(){
+  for(let i=0;i<8;i++){
+    particles.push({
+      x: BIRD_X - 6 + Math.random()*8,
+      y: birdY + Math.random()*10 - 5,
+      vx: -1.5 - Math.random()*1.5,
+      vy: 1 + Math.random()*2,
+      life: 1
+    });
+  }
+}
+
+function updateParticles(){
+  particles.forEach(p=>{
+    p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life -= 0.035;
+  });
+  particles = particles.filter(p=>p.life>0);
+}
+
+function triggerTap(px, py){
+  const now = performance.now();
+  if(gameState === 'ready'){
+    gameState = 'playing';
+    readyOverlay.classList.add('hidden');
+  } else if(gameState === 'gameover' && now - gameOverTime > 900){
+    resetGame();
+    gameState = 'playing';
+    gameoverOverlay.classList.add('hidden');
+  } else {
+    return;
+  }
+  flapRipple = { x: px, y: py, start: now };
+  camWrap.classList.add('flap');
+  setTimeout(()=>camWrap.classList.remove('flap'), 180);
+}
+
+function resetGame(){
+  birdY = H/2; birdVel = 0; birdRot = 0; handTargetY = null;
+  pipes = []; particles = [];
+  score = 0; frame = 0; pipeSpeed = BASE_PIPE_SPEED;
+  scoreHud.textContent = '0';
+}
+
+function checkCollisions(){
+  if(birdY - 14 < 0 || birdY + 14 > H - GROUND_H){
+    endGame(); return;
+  }
+  for(const p of pipes){
+    if(BIRD_X + 14 > p.x && BIRD_X - 14 < p.x + PIPE_WIDTH){
+      if(birdY - 14 < p.gapY || birdY + 14 > p.gapY + PIPE_GAP){
+        endGame(); return;
+      }
+    }
+  }
+}
+
+function endGame(){
+  if(gameState !== 'playing') return;
+  gameState = 'gameover';
+  gameOverTime = performance.now();
+  if(score > best){ best = score; localStorage.setItem('handFlapBest', String(best)); }
+  finalScoreEl.textContent = score;
+  bestScoreEl.textContent = best;
+  gameoverOverlay.classList.remove('hidden');
+}
+
+function drawBackground(){
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0, '#1b1035');
+  g.addColorStop(0.55, '#6a2c70');
+  g.addColorStop(1, '#ff8a5b');
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,W,H);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  for(let i=0;i<3;i++){
+    const cx = ((frame*0.25 + i*180) % (W+160)) - 80;
+    const cy = 90 + i*70;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 46, 16, 0, 0, Math.PI*2);
+    ctx.ellipse(cx+30, cy+4, 34, 13, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#2a9d8f22';
+  ctx.fillRect(0, H-GROUND_H, W, GROUND_H);
+  ctx.fillStyle = '#1d6f5a';
+  ctx.fillRect(0, H-GROUND_H, W, 8);
+}
+
+function drawPipes(){
+  pipes.forEach(p=>{
+    ctx.fillStyle = 'var(--pipe)';
+    ctx.fillStyle = '#0c8f6e';
+    ctx.fillRect(p.x, 0, PIPE_WIDTH, p.gapY);
+    ctx.fillRect(p.x, p.gapY + PIPE_GAP, PIPE_WIDTH, H - GROUND_H - (p.gapY+PIPE_GAP));
+    ctx.fillStyle = '#4fd8ae';
+    ctx.fillRect(p.x, p.gapY - 10, PIPE_WIDTH, 10);
+    ctx.fillRect(p.x, p.gapY + PIPE_GAP, PIPE_WIDTH, 10);
+    ctx.fillStyle = '#086b53';
+    ctx.fillRect(p.x-4, p.gapY-10, 4, 10);
+    ctx.fillRect(p.x-4, p.gapY+PIPE_GAP, 4, 10);
+  });
+}
+
+function drawBird(){
+  ctx.save();
+  ctx.translate(BIRD_X, birdY);
+  birdRot = Math.max(-0.5, Math.min(1.1, birdVel * 0.08));
+  ctx.rotate(birdRot);
+  ctx.fillStyle = '#ffd23f';
+  ctx.strokeStyle = '#2b1055';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(0,0,15,12,0,0,Math.PI*2);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff8a5b';
+  ctx.beginPath();
+  ctx.moveTo(13,-2); ctx.lineTo(24,1); ctx.lineTo(13,5);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2b1055';
+  ctx.beginPath();
+  ctx.arc(6,-4,2,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawParticles(){
+  particles.forEach(p=>{
+    ctx.globalAlpha = Math.max(0,p.life);
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, 4, 2, 0, 0, Math.PI*2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+
+function draw(){
+  drawBackground();
+  drawPipes();
+  drawParticles();
+  drawBird();
+}
+
+function update(){
+  if(gameState === 'playing'){
+    if(handTargetY !== null){
+      const delta = handTargetY - birdY;
+      birdY += delta * SMOOTHING;
+      birdVel = delta * SMOOTHING;
+    } else {
+      birdVel += GRAVITY;
+      birdY += birdVel;
+    }
+    frame++;
+    if(frame % PIPE_INTERVAL_FRAMES === 0) spawnPipe();
+    pipeSpeed = BASE_PIPE_SPEED + Math.min(2, score*0.06);
+    pipes.forEach(p=> p.x -= pipeSpeed);
+    pipes = pipes.filter(p=> p.x + PIPE_WIDTH > -20);
+    pipes.forEach(p=>{
+      if(!p.scored && p.x + PIPE_WIDTH < BIRD_X){
+        p.scored = true; score++; scoreHud.textContent = score;
+      }
+    });
+    checkCollisions();
+  }
+  updateParticles();
+  draw();
+  requestAnimationFrame(update);
+}
+
+let hands, camera;
+
+function initHands(){
+  hands = new Hands({ locateFile: (f)=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
+  hands.setOptions({
+    maxNumHands: 1,
+    modelComplexity: 0,
+    minDetectionConfidence: 0.6,
+    minTrackingConfidence: 0.5
+  });
+  hands.onResults(onHandResults);
+}
+
+function onHandResults(results){
+  camCtx.save();
+  camCtx.clearRect(0,0,camOverlay.width, camOverlay.height);
+  camCtx.translate(camOverlay.width, 0);
+  camCtx.scale(-1,1);
+
+  if(results.multiHandLandmarks && results.multiHandLandmarks.length > 0){
+    handPresent = true;
+    handHint.classList.add('ok');
+    handHintText.textContent = 'hand tracked';
+    const lm = results.multiHandLandmarks[0];
+
+    let sx=0, sy=0;
+    [0,5,9,13,17].forEach(i=>{ sx += lm[i].x; sy += lm[i].y; });
+    const nx = sx/5, ny = sy/5;
+    const px = nx * camOverlay.width;
+    const py = ny * camOverlay.height;
+
+    const now = performance.now();
+
+    if(gameState === 'playing'){
+      handTargetY = mapHandToBirdY(ny);
+      twoFingerHeldSince = null;
+      twoFingerConsumed = false;
+      handHintText.textContent = 'hand tracked';
+    } else {
+      handTargetY = null;
+      const fingerCount = countExtendedFingers(lm);
+      if(fingerCount === 2){
+        if(twoFingerHeldSince === null) twoFingerHeldSince = now;
+        const heldFor = now - twoFingerHeldSince;
+        if(!twoFingerConsumed){
+          handHintText.textContent = 'hold it…';
+          if(heldFor >= TWO_FINGER_HOLD_MS){
+            triggerTap(px, py);
+            twoFingerConsumed = true;
+          } else {
+            camCtx.beginPath();
+            camCtx.arc(px, py, 8 + (heldFor/TWO_FINGER_HOLD_MS)*20, 0, Math.PI*2);
+            camCtx.strokeStyle = 'rgba(79,216,174,0.9)';
+            camCtx.lineWidth = 3;
+            camCtx.stroke();
+          }
+        }
+      } else {
+        twoFingerHeldSince = null;
+        twoFingerConsumed = false;
+        handHintText.textContent = 'show 2 fingers';
+      }
+    }
+    prevHandY = py; prevHandT = now;
+
+    try{
+      if(window.drawConnectors && window.HAND_CONNECTIONS){
+        drawConnectors(camCtx, lm, HAND_CONNECTIONS, { color:'#4fd8ae', lineWidth:1.5 });
+        drawLandmarks(camCtx, lm, { color:'#ffd23f', radius:1.5, lineWidth:1 });
+      }
+    } catch(drawErr){
+      console.warn('landmark drawing skipped:', drawErr);
+    }
+  } else {
+    handPresent = false;
+    handHint.classList.remove('ok');
+    handHintText.textContent = 'no hand';
+    prevHandY = null; prevHandT = null;
+    handTargetY = null;
+    twoFingerHeldSince = null;
+    twoFingerConsumed = false;
+  }
+
+  if(flapRipple){
+    const elapsed = performance.now() - flapRipple.start;
+    if(elapsed < 420){
+      const r = 8 + (elapsed/420) * 34;
+      camCtx.beginPath();
+      camCtx.arc(flapRipple.x, flapRipple.y, r, 0, Math.PI*2);
+      camCtx.strokeStyle = `rgba(255,93,115,${1 - elapsed/420})`;
+      camCtx.lineWidth = 3;
+      camCtx.stroke();
+    } else {
+      flapRipple = null;
+    }
+  }
+  camCtx.restore();
+}
+
+document.getElementById('startCamBtn').addEventListener('click', async ()=>{
+  camErr.textContent = '';
+  try{
+    initHands();
+    camera = new Camera(camVideo, {
+      onFrame: async ()=>{ await hands.send({ image: camVideo }); },
+      width: 320,
+      height: 240
+    });
+    await camera.start();
+    introOverlay.classList.add('hidden');
+    readyOverlay.classList.remove('hidden');
+    gameState = 'ready';
+  } catch(err){
+    camErr.textContent = 'Camera failed: ' + err.message + '. If you opened this file directly, try running it from a local server (e.g. "python3 -m http.server") since browsers block camera access on plain file:// pages.';
+  }
+});
+
+document.getElementById('restartBtn').addEventListener('click', ()=>{
+  resetGame();
+  gameState = 'playing';
+  gameoverOverlay.classList.add('hidden');
+});
+
+window.addEventListener('keydown', (e)=>{
+  if(e.code === 'Space'){
+    e.preventDefault();
+    if(gameState === 'ready'){ triggerTap(56,42); }
+    else if(gameState === 'gameover'){ triggerTap(56,42); }
+  }
+});
+
+requestAnimationFrame(update);
+</script>
+</body>
+</html>

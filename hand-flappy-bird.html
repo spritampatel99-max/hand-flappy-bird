@@ -2,210 +2,151 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Hand Flap — Flappy Bird by gesture</title>
+<title>Hand Flap — Flappy Bird by Hand Gesture</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Play Flappy Bird with your hand using your webcam. Move your hand to steer, show two fingers to start.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --sky-top:#1b1035;
-    --sky-mid:#6a2c70;
-    --sky-bottom:#ff8a5b;
-    --bird:#ffd23f;
-    --bird-outline:#2b1055;
-    --pipe:#0c8f6e;
-    --pipe-dark:#086b53;
-    --pipe-glow:#4fd8ae;
-    --cream:#fff6e8;
-    --coral:#ff5d73;
-    --panel:rgba(27,16,53,0.86);
+    --sky-top:#1b1035; --sky-mid:#6a2c70; --sky-bottom:#ff8a5b;
+    --bird:#ffd23f; --bird-outline:#2b1055;
+    --pipe:#0c8f6e; --pipe-dark:#086b53; --pipe-glow:#4fd8ae;
+    --cream:#fff6e8; --coral:#ff5d73; --gold:#ffd23f;
+    --panel:rgba(27,16,53,0.90);
+    --btn-shadow:#c99a1e;
   }
   *{box-sizing:border-box;}
-  html,body{
-    margin:0;
-    height:100%;
-    background:#0d0818;
-    font-family:'Inter',sans-serif;
-    color:var(--cream);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    overflow:hidden;
-  }
-  #stage{
-    position:relative;
-    width:420px;
-    height:640px;
-    max-width:100vw;
-    max-height:100vh;
-    border-radius:18px;
-    overflow:hidden;
-    box-shadow:0 0 0 2px rgba(255,255,255,0.06), 0 30px 60px rgba(0,0,0,0.5);
-  }
-  canvas#game{
-    display:block;
-    width:100%;
-    height:100%;
-    touch-action:none;
-  }
-  #camWrap{
-    position:absolute;
-    top:14px;
-    right:14px;
-    width:112px;
-    height:84px;
-    border-radius:12px;
-    overflow:hidden;
-    border:2px solid rgba(255,210,63,0.55);
-    box-shadow:0 4px 14px rgba(0,0,0,0.4);
-    background:#000;
-    transition:border-color 0.15s ease;
-    z-index:10;
-  }
-  #camWrap.flap{ border-color:var(--coral); }
-  #camVideo{
-    position:absolute;
-    top:0; left:0;
-    width:100%; height:100%;
-    object-fit:cover;
-    transform:scaleX(-1);
-    opacity:0.9;
-  }
-  #camOverlay{
-    position:absolute;
-    top:0; left:0;
-    width:100%; height:100%;
-  }
-  #handHint{
-    position:absolute;
-    left:14px;
-    top:14px;
-    z-index:10;
-    font-family:'Fredoka',sans-serif;
-    font-size:12px;
-    font-weight:500;
-    padding:5px 10px;
-    border-radius:20px;
-    background:rgba(0,0,0,0.35);
-    letter-spacing:0.02em;
-  }
-  #handHint .dot{
-    display:inline-block;
-    width:7px;height:7px;
-    border-radius:50%;
-    margin-right:6px;
-    background:#ff5d73;
-    vertical-align:middle;
-  }
-  #handHint.ok .dot{ background:#4fd8ae; }
-  .overlay{
-    position:absolute;
-    inset:0;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    justify-content:center;
-    text-align:center;
-    padding:32px;
-    background:var(--panel);
-    backdrop-filter:blur(2px);
-  }
-  .overlay.hidden{ display:none; }
-  .overlay h1{
-    font-family:'Fredoka',sans-serif;
-    font-weight:700;
-    font-size:30px;
-    margin:0 0 6px;
-    color:var(--cream);
-  }
-  .overlay p{
-    font-size:14px;
-    line-height:1.6;
-    color:rgba(255,246,232,0.8);
-    max-width:280px;
-    margin:0 0 18px;
-  }
-  .wing{
-    font-size:44px;
-    margin-bottom:10px;
-    filter:drop-shadow(0 4px 8px rgba(0,0,0,0.4));
-  }
-  button.primary{
-    font-family:'Fredoka',sans-serif;
-    font-weight:600;
-    font-size:16px;
-    color:#2b1055;
-    background:var(--bird);
-    border:none;
-    padding:12px 28px;
-    border-radius:30px;
-    cursor:pointer;
-    box-shadow:0 6px 0 #c99a1e, 0 8px 18px rgba(0,0,0,0.35);
-    transition:transform 0.08s ease;
-  }
-  button.primary:active{ transform:translateY(4px); box-shadow:0 2px 0 #c99a1e; }
-  .score-big{
-    font-family:'Fredoka',sans-serif;
-    font-weight:700;
-    font-size:52px;
-    color:var(--bird);
-    margin:6px 0 2px;
-  }
-  .score-label{
-    font-size:12px;
-    text-transform:uppercase;
-    letter-spacing:0.12em;
-    color:rgba(255,246,232,0.6);
-    margin-bottom:18px;
-  }
-  #scoreHud{
-    position:absolute;
-    top:18px;
-    left:50%;
-    transform:translateX(-50%);
-    font-family:'Fredoka',sans-serif;
-    font-weight:700;
-    font-size:38px;
-    color:var(--cream);
-    text-shadow:0 3px 0 rgba(0,0,0,0.25);
-    z-index:2;
-  }
-  .err{ color:#ffb4b4; font-size:13px; margin-top:-6px; }
+  html,body{margin:0;height:100%;background:#0d0818;font-family:'Inter',sans-serif;color:var(--cream);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  #stage{position:relative;width:min(420px,100vw);height:min(700px,100vh);border-radius:18px;overflow:hidden;box-shadow:0 0 0 2px rgba(255,255,255,0.08), 0 30px 60px rgba(0,0,0,0.55);background:#1b1035;}
+  canvas#game{display:block;width:100%;height:100%;touch-action:none;}
+  #hud{position:absolute;top:0;left:0;right:0;padding:14px 14px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;z-index:5;}
+  #scoreHud{font-family:'Fredoka',sans-serif;font-weight:700;font-size:42px;color:var(--cream);text-shadow:0 3px 0 rgba(0,0,0,0.28);line-height:1;min-width:60px;text-align:center;position:absolute;left:50%;transform:translateX(-50%);top:16px;}
+  #hudLeft,#hudRight{display:flex;flex-direction:column;gap:6px;pointer-events:auto;}
+  #hudRight{align-items:flex-end;}
+  .pill{font-family:'Fredoka',sans-serif;font-size:12px;font-weight:500;padding:5px 10px;border-radius:20px;background:rgba(0,0,0,0.35);letter-spacing:0.02em;color:var(--cream);border:1px solid rgba(255,255,255,0.08);white-space:nowrap;}
+  .pill .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:#ff5d73;vertical-align:middle;}
+  .pill.ok .dot{background:#4fd8ae;}
+  #camWrap{position:absolute;top:58px;right:14px;width:116px;height:87px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,210,63,0.55);box-shadow:0 4px 14px rgba(0,0,0,0.4);background:#000;transition:border-color 0.15s ease, opacity 0.2s;z-index:10;}
+  #camWrap.flap{border-color:var(--coral);}
+  #camWrap.hidden{opacity:0;pointer-events:none;}
+  #camVideo{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0.92;}
+  #camOverlay{position:absolute;top:0;left:0;width:100%;height:100%;}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;background:var(--panel);backdrop-filter:blur(3px);z-index:20;}
+  .overlay.hidden{display:none !important;}
+  .overlay h1{font-family:'Fredoka',sans-serif;font-weight:700;font-size:32px;margin:0 0 6px;color:var(--cream);}
+  .overlay h2{font-family:'Fredoka',sans-serif;font-weight:700;font-size:24px;margin:0 0 10px;color:var(--cream);}
+  .overlay p{font-size:14px;line-height:1.6;color:rgba(255,246,232,0.84);max-width:300px;margin:0 0 14px;}
+  .wing{font-size:48px;margin-bottom:10px;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.4));line-height:1;}
+  button.primary{font-family:'Fredoka',sans-serif;font-weight:600;font-size:16px;color:#2b1055;background:var(--bird);border:none;padding:12px 28px;border-radius:30px;cursor:pointer;box-shadow:0 6px 0 var(--btn-shadow), 0 8px 18px rgba(0,0,0,0.35);transition:transform 0.08s ease;margin:4px;}
+  button.primary:active{transform:translateY(4px);box-shadow:0 2px 0 var(--btn-shadow);}
+  button.secondary{font-family:'Fredoka',sans-serif;font-weight:600;font-size:14px;color:var(--cream);background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);padding:10px 20px;border-radius:24px;cursor:pointer;margin:4px;}
+  button.secondary:hover{background:rgba(255,255,255,0.16);}
+  .score-big{font-family:'Fredoka',sans-serif;font-weight:700;font-size:56px;color:var(--bird);margin:4px 0 2px;line-height:1;}
+  .score-label{font-size:12px;text-transform:uppercase;letter-spacing:0.12em;color:rgba(255,246,232,0.65);margin-bottom:10px;}
+  .stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:280px;margin:10px 0 16px;}
+  .stat{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:10px 8px;}
+  .stat .v{font-family:'Fredoka',sans-serif;font-size:22px;color:var(--gold);}
+  .stat .k{font-size:10px;text-transform:uppercase;letter-spacing:0.1em;color:rgba(255,246,232,0.6);margin-top:2px;}
+  .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;}
+  .settings{width:100%;max-width:300px;text-align:left;margin:8px 0 14px;}
+  .setting{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:13px;}
+  .setting label{color:rgba(255,246,232,0.9);}
+  .setting select,.setting input[type=range]{background:#2b1a4a;color:var(--cream);border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:4px 6px;font-size:12px;}
+  .setting input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold);}
+  .medal{display:inline-block;padding:6px 14px;border-radius:20px;font-family:'Fredoka',sans-serif;font-size:14px;margin-bottom:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);}
+  .err{color:#ffb4b4;font-size:12px;margin-top:8px;max-width:280px;line-height:1.5;}
+  .small{font-size:12px;color:rgba(255,246,232,0.6);margin-top:10px;}
+  #pauseBtn{position:absolute;bottom:14px;right:14px;z-index:15;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(0,0,0,0.35);color:var(--cream);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
+  #pauseBtn:hover{background:rgba(0,0,0,0.5);}
+  #toast{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);background:rgba(0,0,0,0.6);color:var(--cream);padding:8px 14px;border-radius:20px;font-size:12px;font-family:'Fredoka',sans-serif;z-index:25;opacity:0;transition:opacity .2s;pointer-events:none;max-width:80%;text-align:center;}
+  #toast.show{opacity:1;}
+  @media (max-width:420px){ #camWrap{width:96px;height:72px;top:54px;right:10px;} .overlay h1{font-size:28px;} .score-big{font-size:48px;} }
+  @media (prefers-reduced-motion: reduce){ *{scroll-behavior:auto !important;} }
 </style>
 </head>
 <body>
-
 <div id="stage">
-  <canvas id="game" width="420" height="640"></canvas>
-  <div id="scoreHud">0</div>
-
-  <div id="camWrap">
-    <video id="camVideo" autoplay playsinline muted></video>
-    <canvas id="camOverlay" width="112" height="84"></canvas>
+  <canvas id="game" width="420" height="700" aria-label="Flappy Bird game canvas" role="img"></canvas>
+  <div id="scoreHud" aria-live="polite">0</div>
+  <div id="hud">
+    <div id="hudLeft">
+      <div class="pill" id="handHint"><span class="dot"></span><span id="handHintText">no hand</span></div>
+      <div class="pill" id="modePill">Mode: Normal</div>
+    </div>
+    <div id="hudRight">
+      <div class="pill" id="bestPill">Best: 0</div>
+      <div class="pill" id="levelPill">Level 1</div>
+    </div>
   </div>
-  <div id="handHint"><span class="dot"></span><span id="handHintText">no hand</span></div>
+  <div id="camWrap" aria-label="Camera preview">
+    <video id="camVideo" autoplay playsinline muted></video>
+    <canvas id="camOverlay" width="116" height="87"></canvas>
+  </div>
+  <button id="pauseBtn" title="Pause (P or Esc)" aria-label="Pause game">II</button>
+  <div id="toast"></div>
 
   <div class="overlay" id="introOverlay">
-    <div class="wing">✌️→🐦</div>
-    <h1>Hand control</h1>
-    <p>Move your hand up and down in front of the camera — the bird follows your hand's height directly. Hold up two fingers (like a peace sign) for a moment to start.</p>
-    <button class="primary" id="startCamBtn">Turn on camera</button>
-    <p class="err" id="camErr"></p>
+    <div class="wing">🐥</div>
+    <h1>Hand Flap</h1>
+    <p>Move your hand up and down in front of the camera — the bird follows your hand. Hold up <b>two fingers</b> (peace sign) for a moment to start or restart. You can also use Space / click / tap.</p>
+    <div class="settings" id="introSettings">
+      <div class="setting"><label for="modeSel">Difficulty</label>
+        <select id="modeSel" aria-label="Difficulty">
+          <option value="easy">Easy</option>
+          <option value="normal" selected>Normal</option>
+          <option value="hard">Hard</option>
+        </select>
+      </div>
+      <div class="setting"><label for="sensRange">Hand sensitivity</label><input id="sensRange" type="range" min="12" max="40" value="28" aria-label="Hand sensitivity"></div>
+      <div class="setting"><label for="soundChk">Sound effects</label><input id="soundChk" type="checkbox" checked aria-label="Sound effects"></div>
+      <div class="setting"><label for="particlesChk">Particles</label><input id="particlesChk" type="checkbox" checked aria-label="Particles"></div>
+      <div class="setting"><label for="camChk">Show camera preview</label><input id="camChk" type="checkbox" checked aria-label="Show camera preview"></div>
+    </div>
+    <div class="row">
+      <button class="primary" id="startCamBtn">Turn on camera</button>
+      <button class="secondary" id="playNoCamBtn">Play without camera</button>
+    </div>
+    <p class="small">Camera is optional — keyboard/mouse/touch always work. Best: <span id="introBest">0</span></p>
+    <p class="err" id="camErr" role="alert"></p>
   </div>
 
   <div class="overlay hidden" id="readyOverlay">
-    <div class="wing">🐦</div>
-    <h1>Ready to fly</h1>
-    <p>Camera's on. Hold up two fingers and keep them steady for a moment to launch — then move your hand up and down to steer.</p>
+    <div class="wing">✌️</div>
+    <h2>Ready to fly</h2>
+    <p>Hold up <b>two fingers</b> to launch, or press Space / click. Move your hand to steer the bird up and down.</p>
+    <p class="small">Tip: keep your hand in frame and move smoothly.</p>
+  </div>
+
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="wing">⏸️</div>
+    <h2>Paused</h2>
+    <p>Take a breather. Your run is saved in place.</p>
+    <div class="row">
+      <button class="primary" id="resumeBtn">Resume</button>
+      <button class="secondary" id="quitBtn">Main menu</button>
+    </div>
+    <p class="small">Press P / Esc / Space to resume.</p>
   </div>
 
   <div class="overlay hidden" id="gameoverOverlay">
-    <h1>You crashed</h1>
+    <h1>Game over</h1>
+    <div class="medal" id="medalBadge">Medal: —</div>
     <div class="score-big" id="finalScore">0</div>
-    <div class="score-label">Best: <span id="bestScore">0</span></div>
-    <p>Hold up two fingers to try again.</p>
-    <button class="primary" id="restartBtn">Restart</button>
+    <div class="score-label">Score</div>
+    <div class="stats-grid">
+      <div class="stat"><div class="v" id="bestScore">0</div><div class="k">Best</div></div>
+      <div class="stat"><div class="v" id="pipesStat">0</div><div class="k">Pipes</div></div>
+      <div class="stat"><div class="v" id="timeStat">0s</div><div class="k">Time</div></div>
+      <div class="stat"><div class="v" id="levelStat">1</div><div class="k">Level</div></div>
+    </div>
+    <p id="newBestMsg" style="display:none;color:#ffd23f;font-family:'Fredoka',sans-serif;margin:-4px 0 10px;">New personal best!</p>
+    <div class="row">
+      <button class="primary" id="restartBtn">Play again</button>
+      <button class="secondary" id="menuBtn">Menu</button>
+    </div>
+    <p class="small">Two fingers, Space, or click to restart.</p>
   </div>
 </div>
 
@@ -213,381 +154,984 @@
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
 <script>
-const gameCanvas = document.getElementById('game');
-const ctx = gameCanvas.getContext('2d');
-const W = gameCanvas.width, H = gameCanvas.height;
+(() => {
+  'use strict';
+  // --- DOM ---
+  const gameCanvas = document.getElementById('game');
+  const ctx = gameCanvas.getContext('2d');
+  const W = gameCanvas.width, H = gameCanvas.height;
+  const camVideo = document.getElementById('camVideo');
+  const camOverlay = document.getElementById('camOverlay');
+  const camCtx = camOverlay.getContext('2d');
+  const camWrap = document.getElementById('camWrap');
+  const handHint = document.getElementById('handHint');
+  const handHintText = document.getElementById('handHintText');
+  const introOverlay = document.getElementById('introOverlay');
+  const readyOverlay = document.getElementById('readyOverlay');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const gameoverOverlay = document.getElementById('gameoverOverlay');
+  const scoreHud = document.getElementById('scoreHud');
+  const finalScoreEl = document.getElementById('finalScore');
+  const bestScoreEl = document.getElementById('bestScore');
+  const pipesStat = document.getElementById('pipesStat');
+  const timeStat = document.getElementById('timeStat');
+  const levelStat = document.getElementById('levelStat');
+  const medalBadge = document.getElementById('medalBadge');
+  const newBestMsg = document.getElementById('newBestMsg');
+  const camErr = document.getElementById('camErr');
+  const modePill = document.getElementById('modePill');
+  const bestPill = document.getElementById('bestPill');
+  const levelPill = document.getElementById('levelPill');
+  const introBest = document.getElementById('introBest');
+  const toastEl = document.getElementById('toast');
+  const pauseBtn = document.getElementById('pauseBtn');
 
-const camVideo = document.getElementById('camVideo');
-const camOverlay = document.getElementById('camOverlay');
-const camCtx = camOverlay.getContext('2d');
-const camWrap = document.getElementById('camWrap');
-const handHint = document.getElementById('handHint');
-const handHintText = document.getElementById('handHintText');
+  // Controls
+  const modeSel = document.getElementById('modeSel');
+  const sensRange = document.getElementById('sensRange');
+  const soundChk = document.getElementById('soundChk');
+  const particlesChk = document.getElementById('particlesChk');
+  const camChk = document.getElementById('camChk');
 
-const introOverlay = document.getElementById('introOverlay');
-const readyOverlay = document.getElementById('readyOverlay');
-const gameoverOverlay = document.getElementById('gameoverOverlay');
-const scoreHud = document.getElementById('scoreHud');
-const finalScoreEl = document.getElementById('finalScore');
-const bestScoreEl = document.getElementById('bestScore');
-const camErr = document.getElementById('camErr');
+  // --- Config / modes ---
+  const MODES = {
+    easy:   { name:'Easy',   gravity:0.38, flap:-7.8, gap:210, speed:2.2, interval:115, ramp:0.03, maxSpeed:4.2 },
+    normal: { name:'Normal', gravity:0.45, flap:-8.6, gap:178, speed:2.7, interval:100, ramp:0.05, maxSpeed:5.4 },
+    hard:   { name:'Hard',   gravity:0.54, flap:-9.2, gap:150, speed:3.2, interval:88,  ramp:0.07, maxSpeed:6.4 }
+  };
+  const GROUND_H = 78;
+  const BIRD_X = 110;
+  const BIRD_R = 14;
+  const PIPE_W = 68;
+  const PLAY_TOP = 28;
+  const PLAY_BOTTOM_MARGIN = GROUND_H + 28;
 
-const BIRD_X = 110;
-const GRAVITY = 0.45;
-const FLAP_IMPULSE = -8.6;
-const PIPE_WIDTH = 66;
-const PIPE_GAP = 178;
-const BASE_PIPE_SPEED = 2.7;
-const PIPE_INTERVAL_FRAMES = 100;
-const GROUND_H = 70;
-
-let birdY = H/2, birdVel = 0, birdRot = 0;
-let pipes = [];
-let particles = [];
-let score = 0;
-let best = Number(localStorage.getItem('handFlapBest') || 0);
-bestScoreEl.textContent = best;
-let frame = 0;
-let gameState = 'intro';
-let gameOverTime = 0;
-let pipeSpeed = BASE_PIPE_SPEED;
-
-let prevHandY = null, prevHandT = null;
-let handPresent = false;
-let handTargetY = null;
-const PLAY_TOP_MARGIN = 26;
-const PLAY_BOTTOM_MARGIN = GROUND_H + 26;
-const SMOOTHING = 0.28;
-let flapRipple = null;
-let twoFingerHeldSince = null;
-let twoFingerConsumed = false;
-const TWO_FINGER_HOLD_MS = 450;
-
-function mapHandToBirdY(ny){
-  const clamped = Math.max(0, Math.min(1, ny));
-  return PLAY_TOP_MARGIN + clamped * (H - PLAY_TOP_MARGIN - PLAY_BOTTOM_MARGIN);
-}
-
-function countExtendedFingers(lm){
-  const tips = [8,12,16,20];
-  const pips = [6,10,14,18];
-  let count = 0;
-  for(let i=0;i<4;i++){
-    if(lm[tips[i]].y < lm[pips[i]].y - 0.02) count++;
+  // --- Persistent settings/stats ---
+  const STORE_KEY = 'handFlap.v2';
+  const defaultStore = { best:{easy:0,normal:0,hard:0}, games:0, totalPipes:0, settings:{mode:'normal',sens:28,sound:true,particles:true,showCam:true} };
+  function loadStore(){
+    try { return Object.assign({}, defaultStore, JSON.parse(localStorage.getItem(STORE_KEY)||'{}'), {best:Object.assign({},defaultStore.best, (JSON.parse(localStorage.getItem(STORE_KEY)||'{}').best||{})) , settings:Object.assign({},defaultStore.settings,(JSON.parse(localStorage.getItem(STORE_KEY)||'{}').settings||{}))}); } catch(e){ return JSON.parse(JSON.stringify(defaultStore)); }
   }
-  return count;
-}
+  function saveStore(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(store)); }catch(e){} }
+  let store = loadStore();
+  // migrate old best
+  try { const old = Number(localStorage.getItem('handFlapBest')||0); if(old>0 && store.best.normal < old) { store.best.normal = old; saveStore(); } } catch(e){}
 
-function spawnPipe(){
-  const margin = 60;
-  const gapY = margin + Math.random() * (H - GROUND_H - margin*2 - PIPE_GAP);
-  pipes.push({ x: W + 20, gapY, scored:false });
-}
+  // apply settings to UI
+  modeSel.value = store.settings.mode || 'normal';
+  sensRange.value = store.settings.sens || 28;
+  soundChk.checked = !!store.settings.sound;
+  particlesChk.checked = !!store.settings.particles;
+  camChk.checked = store.settings.showCam !== false;
 
-function spawnFeathers(){
-  for(let i=0;i<8;i++){
-    particles.push({
-      x: BIRD_X - 6 + Math.random()*8,
-      y: birdY + Math.random()*10 - 5,
-      vx: -1.5 - Math.random()*1.5,
-      vy: 1 + Math.random()*2,
-      life: 1
-    });
+  // --- State ---
+  let mode = MODES[modeSel.value] || MODES.normal;
+  let birdY = H/2, birdVel = 0, birdRot = 0;
+  let pipes = [];
+  let particles = [];
+  let clouds = [];
+  let stars = [];
+  let score = 0;
+  let pipesPassed = 0;
+  let frame = 0;
+  let gameState = 'intro'; // intro, ready, countdown, playing, paused, gameover
+  let gameOverTime = 0;
+  let startedAt = 0;
+  let elapsedPlay = 0;
+  let countdownValue = 0;
+  let countdownTimer = 0;
+  let shakeTime = 0;
+  let shakeMag = 0;
+  let flashAlpha = 0;
+  let slowMo = 1;
+  let milestoneNext = 5;
+  let level = 1;
+  let wasNewBest = false;
+  let handPresent = false;
+  let handTargetY = null;
+  let prevHandY = null, prevHandT = null;
+  let twoFingerHeldSince = null;
+  let twoFingerConsumed = false;
+  let flapRipple = null;
+  let lastTime = 0;
+  let camReady = false;
+  let camera = null;
+  let hands = null;
+  let audioCtx = null;
+  let muted = !soundChk.checked;
+  let showCam = camChk.checked;
+  let useHandControl = false; // becomes true when camera is on
+
+  function currentBest(){ return store.best[modeSel.value] || 0; }
+  function setBest(v){ store.best[modeSel.value] = Math.max(currentBest(), v); saveStore(); }
+
+  function syncUI(){
+    mode = MODES[modeSel.value] || MODES.normal;
+    modePill.textContent = 'Mode: ' + mode.name;
+    bestPill.textContent = 'Best: ' + currentBest();
+    introBest.textContent = currentBest();
+    levelPill.textContent = 'Level ' + level;
+    camWrap.classList.toggle('hidden', !showCam);
   }
-}
+  syncUI();
 
-function updateParticles(){
-  particles.forEach(p=>{
-    p.x += p.vx; p.y += p.vy; p.vy += 0.06; p.life -= 0.035;
-  });
-  particles = particles.filter(p=>p.life>0);
-}
+  // --- Utilities ---
+  const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+  const rand = (a,b)=>a + Math.random()*(b-a);
+  function toast(msg, ms=1400){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), ms); }
 
-function triggerTap(px, py){
-  const now = performance.now();
-  if(gameState === 'ready'){
-    gameState = 'playing';
+  // --- Audio (WebAudio, no external files) ---
+  function ensureAudio(){ if(!audioCtx) { const AC = window.AudioContext||window.webkitAudioContext; if(AC) audioCtx = new AC(); } if(audioCtx && audioCtx.state==='suspended') audioCtx.resume().catch(()=>{}); }
+  function beep(freq=440, dur=0.08, type='sine', vol=0.08, slide=0){
+    if(muted) return; ensureAudio(); if(!audioCtx) return;
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,freq+slide), audioCtx.currentTime+dur);
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(vol, audioCtx.currentTime+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+dur+0.02);
+  }
+  function sfxFlap(){ beep(520,0.07,'sine',0.07,220); }
+  function sfxScore(){ beep(880,0.08,'square',0.04,200); setTimeout(()=>beep(1100,0.1,'square',0.04,100),60); }
+  function sfxHit(){ beep(120,0.18,'sawtooth',0.07,-60); }
+  function sfxMilestone(){ [660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,0.1,'sine',0.06,80), i*90)); }
+  function sfxStart(){ beep(440,0.08,'triangle',0.05,120); setTimeout(()=>beep(660,0.1,'triangle',0.05,120),80); }
+
+  // --- World setup ---
+  function initClouds(){
+    clouds = [];
+    for(let i=0;i<6;i++) clouds.push({x:rand(0,W), y:rand(40,H*0.55), w:rand(50,110), s:rand(0.15,0.35), a:rand(0.06,0.14)});
+  }
+  function initStars(){
+    stars = [];
+    for(let i=0;i<40;i++) stars.push({x:rand(0,W), y:rand(10,H*0.55), r:rand(0.6,1.8), p:rand(0,Math.PI*2)});
+  }
+  initClouds(); initStars();
+
+  function resetGame(){
+    birdY = H/2; birdVel = 0; birdRot = 0; handTargetY = null;
+    pipes = []; particles = [];
+    score = 0; pipesPassed = 0; frame = 0; level = 1;
+    elapsedPlay = 0; startedAt = 0;
+    shakeTime = 0; shakeMag = 0; flashAlpha = 0; slowMo = 1;
+    milestoneNext = 5; wasNewBest = false;
+    scoreHud.textContent = '0';
+    syncUI();
+  }
+
+  function spawnPipe(){
+    const margin = 70;
+    const gap = mode.gap;
+    const minY = margin;
+    const maxY = H - GROUND_H - margin - gap;
+    const gapY = minY + Math.random() * Math.max(40, (maxY - minY));
+    pipes.push({ x: W + 20, gapY, gap, scored:false });
+  }
+
+  function spawnParticles(x,y,color,count=8,spread=2.2){
+    if(!particlesChk.checked) return;
+    for(let i=0;i<count;i++){
+      particles.push({x,y,vx:rand(-spread,spread),vy:rand(-spread,spread),life:1,decay:rand(0.015,0.035),r:rand(2,4),color});
+    }
+  }
+  function spawnFeathers(){
+    spawnParticles(BIRD_X-4, birdY, '#ffd23f', 10, 2.6);
+    spawnParticles(BIRD_X-4, birdY, '#fff6e8', 5, 1.8);
+  }
+  function spawnScoreBurst(x,y){ spawnParticles(x,y,'#ffd23f',8,2.0); spawnParticles(x,y,'#4fd8ae',4,1.5); }
+
+  function updateParticles(){
+    for(const p of particles){ p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life -= p.decay; }
+    if(particles.length>300) particles.splice(0, particles.length-300);
+    particles = particles.filter(p=>p.life>0);
+  }
+
+  // --- Difficulty / level ---
+  function currentSpeed(){
+    // ramps with score and level; capped
+    const base = mode.speed + score * mode.ramp;
+    return Math.min(mode.maxSpeed, base);
+  }
+  function currentInterval(){
+    const base = mode.interval - Math.min(28, score * 0.8);
+    return Math.max(62, Math.round(base));
+  }
+  function updateLevel(){
+    const newLevel = 1 + Math.floor(score / 5);
+    if(newLevel !== level){
+      level = newLevel;
+      levelPill.textContent = 'Level ' + level;
+      toast('Level ' + level + '!');
+    }
+  }
+
+  // --- Game flow ---
+  function startCountdown(){
+    gameState = 'countdown';
+    countdownValue = 3;
+    countdownTimer = performance.now();
     readyOverlay.classList.add('hidden');
-  } else if(gameState === 'gameover' && now - gameOverTime > 900){
-    resetGame();
-    gameState = 'playing';
+    introOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
     gameoverOverlay.classList.add('hidden');
-  } else {
-    return;
+    sfxStart();
   }
-  flapRipple = { x: px, y: py, start: now };
-  camWrap.classList.add('flap');
-  setTimeout(()=>camWrap.classList.remove('flap'), 180);
-}
-
-function resetGame(){
-  birdY = H/2; birdVel = 0; birdRot = 0; handTargetY = null;
-  pipes = []; particles = [];
-  score = 0; frame = 0; pipeSpeed = BASE_PIPE_SPEED;
-  scoreHud.textContent = '0';
-}
-
-function checkCollisions(){
-  if(birdY - 14 < 0 || birdY + 14 > H - GROUND_H){
-    endGame(); return;
+  function beginPlaying(){
+    gameState = 'playing';
+    startedAt = performance.now();
+    elapsedPlay = 0;
+    frame = 0;
   }
-  for(const p of pipes){
-    if(BIRD_X + 14 > p.x && BIRD_X - 14 < p.x + PIPE_WIDTH){
-      if(birdY - 14 < p.gapY || birdY + 14 > p.gapY + PIPE_GAP){
-        endGame(); return;
-      }
+  function triggerStart(){
+    if(gameState === 'ready'){ resetGame(); startCountdown(); }
+    else if(gameState === 'gameover' && (performance.now() - gameOverTime > 700)){ resetGame(); startCountdown(); }
+  }
+  function doFlap(){
+    if(gameState === 'ready'){ triggerStart(); return; }
+    if(gameState === 'countdown') return;
+    if(gameState === 'gameover'){ triggerStart(); return; }
+    if(gameState !== 'playing') return;
+    // manual flap (keyboard/tap) gives an impulse; in hand mode we still allow it as a boost
+    birdVel = mode.flap;
+    sfxFlap();
+    spawnParticles(BIRD_X-10, birdY+8, 'rgba(255,255,255,0.8)', 4, 1.2);
+  }
+
+  function pauseGame(){
+    if(gameState === 'playing'){ gameState = 'paused'; pauseOverlay.classList.remove('hidden'); toast('Paused'); }
+  }
+  function resumeGame(){
+    if(gameState === 'paused'){ pauseOverlay.classList.add('hidden'); gameState = 'playing'; lastTime = performance.now(); toast('Resumed'); }
+  }
+  function togglePause(){
+    if(gameState === 'playing') pauseGame();
+    else if(gameState === 'paused') resumeGame();
+  }
+  function quitToMenu(){
+    resetGame();
+    gameState = camReady ? 'ready' : 'intro';
+    pauseOverlay.classList.add('hidden');
+    gameoverOverlay.classList.add('hidden');
+    readyOverlay.classList.toggle('hidden', !camReady);
+    introOverlay.classList.toggle('hidden', camReady);
+    syncUI();
+  }
+
+  function endGame(){
+    if(gameState !== 'playing') return;
+    gameState = 'gameover';
+    gameOverTime = performance.now();
+    sfxHit();
+    shakeTime = 320; shakeMag = 7; flashAlpha = 0.45; slowMo = 0.25;
+    spawnFeathers();
+    store.games = (store.games||0) + 1;
+    store.totalPipes = (store.totalPipes||0) + pipesPassed;
+    const prevBest = currentBest();
+    wasNewBest = score > prevBest;
+    if(wasNewBest) setBest(score);
+    saveStore();
+    finalScoreEl.textContent = score;
+    bestScoreEl.textContent = currentBest();
+    pipesStat.textContent = pipesPassed;
+    timeStat.textContent = Math.max(0, Math.round(elapsedPlay/1000)) + 's';
+    levelStat.textContent = level;
+    medalBadge.textContent = medalFor(score);
+    newBestMsg.style.display = wasNewBest ? 'block' : 'none';
+    syncUI();
+    // delay showing overlay slightly for impact
+    setTimeout(()=>{ if(gameState==='gameover') gameoverOverlay.classList.remove('hidden'); }, 450);
+  }
+
+  function medalFor(s){
+    if(s >= 40) return '🏆 Medal: Platinum';
+    if(s >= 25) return '🥇 Medal: Gold';
+    if(s >= 15) return '🥈 Medal: Silver';
+    if(s >= 5)  return '🥉 Medal: Bronze';
+    return '🎯 Medal: Keep going';
+  }
+
+  function awardScore(pipe){
+    if(pipe.scored) return;
+    pipe.scored = true;
+    score++; pipesPassed++;
+    scoreHud.textContent = String(score);
+    sfxScore();
+    spawnScoreBurst(pipe.x + PIPE_W/2, pipe.gapY + pipe.gap/2);
+    if(score > currentBest()){ setBest(score); syncUI(); }
+    if(score >= milestoneNext){ sfxMilestone(); toast('Nice! ' + score + ' pipes'); milestoneNext += 5; }
+    updateLevel();
+  }
+
+  // --- Collision ---
+  function checkCollisions(){
+    // ceiling/floor
+    if(birdY - BIRD_R < 0){ birdY = BIRD_R; endGame(); return; }
+    if(birdY + BIRD_R > H - GROUND_H){ birdY = H - GROUND_H - BIRD_R; endGame(); return; }
+    for(const p of pipes){
+      const inX = (BIRD_X + BIRD_R > p.x) && (BIRD_X - BIRD_R < p.x + PIPE_W);
+      if(!inX) continue;
+      const inGap = (birdY - BIRD_R > p.gapY) && (birdY + BIRD_R < p.gapY + p.gap);
+      if(!inGap){ endGame(); return; }
     }
   }
-}
 
-function endGame(){
-  if(gameState !== 'playing') return;
-  gameState = 'gameover';
-  gameOverTime = performance.now();
-  if(score > best){ best = score; localStorage.setItem('handFlapBest', String(best)); }
-  finalScoreEl.textContent = score;
-  bestScoreEl.textContent = best;
-  gameoverOverlay.classList.remove('hidden');
-}
-
-function drawBackground(){
-  const g = ctx.createLinearGradient(0,0,0,H);
-  g.addColorStop(0, '#1b1035');
-  g.addColorStop(0.55, '#6a2c70');
-  g.addColorStop(1, '#ff8a5b');
-  ctx.fillStyle = g;
-  ctx.fillRect(0,0,W,H);
-
-  ctx.fillStyle = 'rgba(255,255,255,0.10)';
-  for(let i=0;i<3;i++){
-    const cx = ((frame*0.25 + i*180) % (W+160)) - 80;
-    const cy = 90 + i*70;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 46, 16, 0, 0, Math.PI*2);
-    ctx.ellipse(cx+30, cy+4, 34, 13, 0, 0, Math.PI*2);
-    ctx.fill();
+  // --- Input: keyboard/mouse/touch ---
+  function handleActionPress(){
+    ensureAudio();
+    if(gameState === 'ready') triggerStart();
+    else if(gameState === 'countdown') { /* ignore */ }
+    else if(gameState === 'playing') doFlap();
+    else if(gameState === 'paused') resumeGame();
+    else if(gameState === 'gameover') triggerStart();
   }
 
-  ctx.fillStyle = '#2a9d8f22';
-  ctx.fillRect(0, H-GROUND_H, W, GROUND_H);
-  ctx.fillStyle = '#1d6f5a';
-  ctx.fillRect(0, H-GROUND_H, W, 8);
-}
-
-function drawPipes(){
-  pipes.forEach(p=>{
-    ctx.fillStyle = 'var(--pipe)';
-    ctx.fillStyle = '#0c8f6e';
-    ctx.fillRect(p.x, 0, PIPE_WIDTH, p.gapY);
-    ctx.fillRect(p.x, p.gapY + PIPE_GAP, PIPE_WIDTH, H - GROUND_H - (p.gapY+PIPE_GAP));
-    ctx.fillStyle = '#4fd8ae';
-    ctx.fillRect(p.x, p.gapY - 10, PIPE_WIDTH, 10);
-    ctx.fillRect(p.x, p.gapY + PIPE_GAP, PIPE_WIDTH, 10);
-    ctx.fillStyle = '#086b53';
-    ctx.fillRect(p.x-4, p.gapY-10, 4, 10);
-    ctx.fillRect(p.x-4, p.gapY+PIPE_GAP, 4, 10);
-  });
-}
-
-function drawBird(){
-  ctx.save();
-  ctx.translate(BIRD_X, birdY);
-  birdRot = Math.max(-0.5, Math.min(1.1, birdVel * 0.08));
-  ctx.rotate(birdRot);
-  ctx.fillStyle = '#ffd23f';
-  ctx.strokeStyle = '#2b1055';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.ellipse(0,0,15,12,0,0,Math.PI*2);
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ff8a5b';
-  ctx.beginPath();
-  ctx.moveTo(13,-2); ctx.lineTo(24,1); ctx.lineTo(13,5);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#2b1055';
-  ctx.beginPath();
-  ctx.arc(6,-4,2,0,Math.PI*2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawParticles(){
-  particles.forEach(p=>{
-    ctx.globalAlpha = Math.max(0,p.life);
-    ctx.fillStyle = '#ffd23f';
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, 4, 2, 0, 0, Math.PI*2);
-    ctx.fill();
-  });
-  ctx.globalAlpha = 1;
-}
-
-function draw(){
-  drawBackground();
-  drawPipes();
-  drawParticles();
-  drawBird();
-}
-
-function update(){
-  if(gameState === 'playing'){
-    if(handTargetY !== null){
-      const delta = handTargetY - birdY;
-      birdY += delta * SMOOTHING;
-      birdVel = delta * SMOOTHING;
-    } else {
-      birdVel += GRAVITY;
-      birdY += birdVel;
+  window.addEventListener('keydown', (e)=>{
+    if(e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW'){
+      e.preventDefault(); handleActionPress();
+    } else if(e.code === 'KeyP' || e.code === 'Escape'){
+      e.preventDefault();
+      if(gameState==='playing' || gameState==='paused') togglePause();
+    } else if(e.code === 'Enter'){
+      e.preventDefault(); handleActionPress();
+    } else if(e.code === 'KeyM'){
+      muted = !muted; soundChk.checked = !muted; store.settings.sound = !muted; saveStore(); toast(muted?'Sound off':'Sound on');
     }
-    frame++;
-    if(frame % PIPE_INTERVAL_FRAMES === 0) spawnPipe();
-    pipeSpeed = BASE_PIPE_SPEED + Math.min(2, score*0.06);
-    pipes.forEach(p=> p.x -= pipeSpeed);
-    pipes = pipes.filter(p=> p.x + PIPE_WIDTH > -20);
-    pipes.forEach(p=>{
-      if(!p.scored && p.x + PIPE_WIDTH < BIRD_X){
-        p.scored = true; score++; scoreHud.textContent = score;
-      }
-    });
-    checkCollisions();
-  }
-  updateParticles();
-  draw();
-  requestAnimationFrame(update);
-}
-
-let hands, camera;
-
-function initHands(){
-  hands = new Hands({ locateFile: (f)=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
-  hands.setOptions({
-    maxNumHands: 1,
-    modelComplexity: 0,
-    minDetectionConfidence: 0.6,
-    minTrackingConfidence: 0.5
   });
-  hands.onResults(onHandResults);
-}
 
-function onHandResults(results){
-  camCtx.save();
-  camCtx.clearRect(0,0,camOverlay.width, camOverlay.height);
-  camCtx.translate(camOverlay.width, 0);
-  camCtx.scale(-1,1);
+  // click/tap on stage (but not on buttons/inputs)
+  document.getElementById('stage').addEventListener('pointerdown', (e)=>{
+    const tag = (e.target.tagName||'').toLowerCase();
+    if(tag === 'button' || tag === 'input' || tag === 'select' || tag === 'label') return;
+    if(e.target.closest('#camWrap')) return;
+    handleActionPress();
+  });
 
-  if(results.multiHandLandmarks && results.multiHandLandmarks.length > 0){
-    handPresent = true;
-    handHint.classList.add('ok');
-    handHintText.textContent = 'hand tracked';
-    const lm = results.multiHandLandmarks[0];
+  pauseBtn.addEventListener('click', (e)=>{ e.stopPropagation(); togglePause(); });
+  document.getElementById('resumeBtn').addEventListener('click', (e)=>{ e.stopPropagation(); resumeGame(); });
+  document.getElementById('quitBtn').addEventListener('click', (e)=>{ e.stopPropagation(); quitToMenu(); });
+  document.getElementById('restartBtn').addEventListener('click', (e)=>{ e.stopPropagation(); triggerStart(); });
+  document.getElementById('menuBtn').addEventListener('click', (e)=>{ e.stopPropagation(); quitToMenu(); });
 
-    let sx=0, sy=0;
-    [0,5,9,13,17].forEach(i=>{ sx += lm[i].x; sy += lm[i].y; });
-    const nx = sx/5, ny = sy/5;
-    const px = nx * camOverlay.width;
-    const py = ny * camOverlay.height;
+  // settings bindings
+  modeSel.addEventListener('change', ()=>{ store.settings.mode = modeSel.value; saveStore(); syncUI(); toast('Mode: ' + (MODES[modeSel.value]||MODES.normal).name); });
+  sensRange.addEventListener('input', ()=>{ store.settings.sens = Number(sensRange.value); saveStore(); });
+  soundChk.addEventListener('change', ()=>{ muted = !soundChk.checked; store.settings.sound = !muted; saveStore(); if(!muted) { ensureAudio(); beep(660,0.06,'sine',0.04); } });
+  particlesChk.addEventListener('change', ()=>{ store.settings.particles = !!particlesChk.checked; saveStore(); });
+  camChk.addEventListener('change', ()=>{ showCam = !!camChk.checked; store.settings.showCam = showCam; saveStore(); syncUI(); });
 
-    const now = performance.now();
 
-    if(gameState === 'playing'){
-      handTargetY = mapHandToBirdY(ny);
-      twoFingerHeldSince = null;
-      twoFingerConsumed = false;
-      handHintText.textContent = 'hand tracked';
-    } else {
-      handTargetY = null;
-      const fingerCount = countExtendedFingers(lm);
-      if(fingerCount === 2){
-        if(twoFingerHeldSince === null) twoFingerHeldSince = now;
-        const heldFor = now - twoFingerHeldSince;
-        if(!twoFingerConsumed){
-          handHintText.textContent = 'hold it…';
-          if(heldFor >= TWO_FINGER_HOLD_MS){
-            triggerTap(px, py);
-            twoFingerConsumed = true;
-          } else {
-            camCtx.beginPath();
-            camCtx.arc(px, py, 8 + (heldFor/TWO_FINGER_HOLD_MS)*20, 0, Math.PI*2);
-            camCtx.strokeStyle = 'rgba(79,216,174,0.9)';
-            camCtx.lineWidth = 3;
-            camCtx.stroke();
-          }
-        }
+  // --- Hand / gesture control ---
+  function mapHandToBirdY(ny){
+    const clamped = clamp(ny, 0, 1);
+    return PLAY_TOP + clamped * (H - PLAY_TOP - PLAY_BOTTOM_MARGIN);
+  }
+  function countExtendedFingers(lm){
+    const tips = [8,12,16,20];
+    const pips = [6,10,14,18];
+    let count = 0;
+    for(let i=0;i<4;i++){ if(lm[tips[i]].y < lm[pips[i]].y - 0.02) count++; }
+    // thumb: compare x distance from wrist vs ip (rough, mirror-aware handled by landmark order)
+    const thumbTip = lm[4], thumbIp = lm[3], pinkyMcp = lm[17];
+    // simple thumb check: tip farther from pinky base than ip is
+    const dTip = Math.hypot(thumbTip.x - pinkyMcp.x, thumbTip.y - pinkyMcp.y);
+    const dIp = Math.hypot(thumbIp.x - pinkyMcp.x, thumbIp.y - pinkyMcp.y);
+    if(dTip > dIp + 0.02) count++;
+    return count;
+  }
+  function isTwoFingerGesture(lm){
+    // index and middle extended, ring+pinky curled (thumb ignored)
+    const indexUp = lm[8].y < lm[6].y - 0.02;
+    const middleUp = lm[12].y < lm[10].y - 0.02;
+    const ringDown = lm[16].y > lm[14].y - 0.01;
+    const pinkyDown = lm[20].y > lm[18].y - 0.01;
+    return indexUp && middleUp && ringDown && pinkyDown;
+  }
+
+  function onHandResults(results){
+    camCtx.save();
+    camCtx.clearRect(0,0,camOverlay.width, camOverlay.height);
+    // mirror the overlay to match mirrored video
+    camCtx.translate(camOverlay.width, 0);
+    camCtx.scale(-1,1);
+
+    if(results.multiHandLandmarks && results.multiHandLandmarks.length > 0){
+      handPresent = true;
+      handHint.classList.add('ok');
+      const lm = results.multiHandLandmarks[0];
+
+      // palm center (average of wrist + MCPs)
+      let sx=0, sy=0;
+      [0,5,9,13,17].forEach(i=>{ sx += lm[i].x; sy += lm[i].y; });
+      const nx = sx/5, ny = sy/5;
+      const px = nx * camOverlay.width;
+      const py = ny * camOverlay.height;
+      const now = performance.now();
+
+      if(gameState === 'playing'){
+        const sens = (Number(sensRange.value)||28) / 100; // smoothing factor
+        const target = mapHandToBirdY(ny);
+        if(handTargetY === null) handTargetY = target;
+        handTargetY = handTargetY + (target - handTargetY) * clamp(sens * 1.2, 0.10, 0.45);
+        handHintText.textContent = 'tracking';
+        twoFingerHeldSince = null; twoFingerConsumed = false;
       } else {
-        twoFingerHeldSince = null;
-        twoFingerConsumed = false;
-        handHintText.textContent = 'show 2 fingers';
+        handTargetY = null;
+        const two = isTwoFingerGesture(lm);
+        if(two){
+          if(twoFingerHeldSince === null) twoFingerHeldSince = now;
+          const held = now - twoFingerHeldSince;
+          if(!twoFingerConsumed){
+            handHintText.textContent = 'hold ✌️...';
+            if(held >= 500){
+              twoFingerConsumed = true;
+              twoFingerHeldSince = null;
+              triggerStart();
+              flapRipple = {x:px,y:py,start:now};
+              camWrap.classList.add('flap');
+              setTimeout(()=>camWrap.classList.remove('flap'), 180);
+            } else {
+              // progress ring
+              const prog = held/500;
+              camCtx.beginPath();
+              camCtx.arc(px, py, 10 + prog*18, -Math.PI/2, -Math.PI/2 + prog*Math.PI*2);
+              camCtx.strokeStyle = 'rgba(79,216,174,0.95)';
+              camCtx.lineWidth = 3;
+              camCtx.stroke();
+            }
+          } else {
+            handHintText.textContent = 'release';
+          }
+        } else {
+          twoFingerHeldSince = null;
+          twoFingerConsumed = false;
+          handHintText.textContent = handPresent ? 'show ✌️ to start' : 'no hand';
+        }
       }
-    }
-    prevHandY = py; prevHandT = now;
+      prevHandY = py; prevHandT = now;
 
-    try{
-      if(window.drawConnectors && window.HAND_CONNECTIONS){
-        drawConnectors(camCtx, lm, HAND_CONNECTIONS, { color:'#4fd8ae', lineWidth:1.5 });
-        drawLandmarks(camCtx, lm, { color:'#ffd23f', radius:1.5, lineWidth:1 });
-      }
-    } catch(drawErr){
-      console.warn('landmark drawing skipped:', drawErr);
-    }
-  } else {
-    handPresent = false;
-    handHint.classList.remove('ok');
-    handHintText.textContent = 'no hand';
-    prevHandY = null; prevHandT = null;
-    handTargetY = null;
-    twoFingerHeldSince = null;
-    twoFingerConsumed = false;
-  }
+      // draw landmarks
+      try {
+        if(window.drawConnectors && window.HAND_CONNECTIONS){
+          window.drawConnectors(camCtx, lm, window.HAND_CONNECTIONS, {color:'#4fd8ae', lineWidth:1.5});
+        }
+        if(window.drawLandmarks){
+          window.drawLandmarks(camCtx, lm, {color:'#ffd23f', lineWidth:1, radius:1.8});
+        }
+      } catch(e) { /* drawing utils optional */ }
 
-  if(flapRipple){
-    const elapsed = performance.now() - flapRipple.start;
-    if(elapsed < 420){
-      const r = 8 + (elapsed/420) * 34;
-      camCtx.beginPath();
-      camCtx.arc(flapRipple.x, flapRipple.y, r, 0, Math.PI*2);
-      camCtx.strokeStyle = `rgba(255,93,115,${1 - elapsed/420})`;
-      camCtx.lineWidth = 3;
-      camCtx.stroke();
+      // cursor dot
+      camCtx.beginPath(); camCtx.arc(px, py, 4, 0, Math.PI*2); camCtx.fillStyle='rgba(255,210,63,0.95)'; camCtx.fill();
     } else {
-      flapRipple = null;
+      handPresent = false;
+      handHint.classList.remove('ok');
+      handHintText.textContent = 'no hand';
+      prevHandY = null; prevHandT = null; handTargetY = null;
+      twoFingerHeldSince = null; twoFingerConsumed = false;
+    }
+
+    // flap ripple
+    if(flapRipple){
+      const t = (performance.now() - flapRipple.start) / 450;
+      if(t < 1){
+        camCtx.beginPath(); camCtx.arc(flapRipple.x, flapRipple.y, 8 + t*28, 0, Math.PI*2);
+        camCtx.strokeStyle = `rgba(255,93,115,${1-t})`; camCtx.lineWidth = 2; camCtx.stroke();
+      } else { flapRipple = null; }
+    }
+    camCtx.restore();
+  }
+
+  async function startCamera(){
+    camErr.textContent = '';
+    ensureAudio();
+    try {
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+        throw new Error('Camera API not available in this browser.');
+      }
+      if(!window.Hands || !window.Camera){
+        throw new Error('Hand tracking libraries failed to load. Check your connection.');
+      }
+      hands = new window.Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
+      hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.55 });
+      hands.onResults(onHandResults);
+      camera = new window.Camera(camVideo, {
+        onFrame: async () => { try { await hands.send({image: camVideo}); } catch(e) { /* frame drop */ } },
+        width: 320, height: 240
+      });
+      await camera.start();
+      camReady = true;
+      useHandControl = true;
+      introOverlay.classList.add('hidden');
+      readyOverlay.classList.remove('hidden');
+      gameState = 'ready';
+      toast('Camera ready — show ✌️ to start');
+    } catch(err){
+      console.error(err);
+      camErr.textContent = 'Camera failed: ' + (err && err.message ? err.message : err) + '. You can still play without camera.';
+      camReady = false;
+      useHandControl = false;
     }
   }
-  camCtx.restore();
-}
 
-document.getElementById('startCamBtn').addEventListener('click', async ()=>{
-  camErr.textContent = '';
-  try{
-    initHands();
-    camera = new Camera(camVideo, {
-      onFrame: async ()=>{ await hands.send({ image: camVideo }); },
-      width: 320,
-      height: 240
-    });
-    await camera.start();
+  document.getElementById('startCamBtn').addEventListener('click', (e)=>{ e.stopPropagation(); startCamera(); });
+  document.getElementById('playNoCamBtn').addEventListener('click', (e)=>{
+    e.stopPropagation(); ensureAudio();
+    camReady = false; useHandControl = false;
     introOverlay.classList.add('hidden');
     readyOverlay.classList.remove('hidden');
     gameState = 'ready';
-  } catch(err){
-    camErr.textContent = 'Camera failed: ' + err.message + '. If you opened this file directly, try running it from a local server (e.g. "python3 -m http.server") since browsers block camera access on plain file:// pages.';
+    handHintText.textContent = 'keyboard/tap';
+    toast('Use Space / click / tap to play');
+  });
+
+
+  // --- Update / physics ---
+  function stepPlaying(dt){
+    const dtScale = dt / 16.6667; // normalize to ~60fps
+    // hand control: ease bird toward target
+    if(useHandControl && handTargetY !== null){
+      const sens = (Number(sensRange.value)||28) / 100;
+      const smooth = clamp(sens * 1.2, 0.10, 0.45);
+      const dy = handTargetY - birdY;
+      birdY += dy * smooth * dtScale;
+      birdVel = dy * smooth * 0.35;
+    } else {
+      // gravity physics
+      birdVel += mode.gravity * dtScale;
+      birdVel = clamp(birdVel, -12, 12);
+      birdY += birdVel * dtScale;
+    }
+    // ground/ceiling clamp handled by collision
+    frame += dtScale;
+    elapsedPlay += dt;
+    // spawn pipes
+    const interval = currentInterval();
+    if(frame >= interval){
+      frame = 0;
+      spawnPipe();
+    }
+    // move pipes
+    const spd = currentSpeed() * dtScale * slowMo;
+    for(const p of pipes){ p.x -= spd; }
+    // score
+    for(const p of pipes){
+      if(!p.scored && (p.x + PIPE_W) < (BIRD_X - BIRD_R)){
+        awardScore(p);
+      }
+    }
+    // remove offscreen
+    while(pipes.length && pipes[0].x + PIPE_W < -40) pipes.shift();
+    // particles
+    updateParticles();
+    // collisions
+    checkCollisions();
   }
-});
 
-document.getElementById('restartBtn').addEventListener('click', ()=>{
-  resetGame();
-  gameState = 'playing';
-  gameoverOverlay.classList.add('hidden');
-});
-
-window.addEventListener('keydown', (e)=>{
-  if(e.code === 'Space'){
-    e.preventDefault();
-    if(gameState === 'ready'){ triggerTap(56,42); }
-    else if(gameState === 'gameover'){ triggerTap(56,42); }
+  function updateCountdown(){
+    const elapsed = performance.now() - countdownTimer;
+    const left = 3 - Math.floor(elapsed/700);
+    if(left !== countdownValue){
+      countdownValue = left;
+      if(countdownValue > 0) beep(520 + (3-countdownValue)*120, 0.08, 'sine', 0.05);
+    }
+    if(elapsed >= 2100){
+      beginPlaying();
+      beep(880, 0.1, 'triangle', 0.06, 200);
+    }
   }
-});
 
-requestAnimationFrame(update);
+  // --- Drawing ---
+  function clear(){ ctx.clearRect(0,0,W,H); }
+
+  function drawBackground(){
+    // sky gradient (shifts slightly with level)
+    const t = clamp((level-1)/10, 0, 1);
+    const g = ctx.createLinearGradient(0,0,0,H);
+    // dusk -> deeper night as levels rise
+    g.addColorStop(0, mix('#1b1035', '#0a0f2a', t));
+    g.addColorStop(0.55, mix('#6a2c70', '#3d1f5c', t*0.6));
+    g.addColorStop(1, mix('#ff8a5b', '#d95f4a', t*0.4));
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    // stars
+    ctx.save();
+    for(const s of stars){
+      const tw = 0.35 + 0.65 * (0.5 + 0.5*Math.sin(performance.now()*0.0012 + s.p));
+      ctx.globalAlpha = 0.25 + tw*0.55;
+      ctx.fillStyle = '#fff6e8';
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+
+    // moon
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = '#ffe9a8';
+    ctx.beginPath(); ctx.arc(W-78, 86, 26, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = mix('#1b1035','#0a0f2a',t);
+    ctx.beginPath(); ctx.arc(W-68, 80, 22, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    // clouds (parallax)
+    for(const c of clouds){
+      c.x -= c.s * (gameState==='playing'? slowMo : 0.3);
+      if(c.x + c.w < -20){ c.x = W + rand(10,80); c.y = rand(40, H*0.5); }
+      ctx.save();
+      ctx.globalAlpha = c.a;
+      ctx.fillStyle = '#fff6e8';
+      blob(c.x, c.y, c.w, c.w*0.38);
+      ctx.restore();
+    }
+
+    // distant hills
+    ctx.fillStyle = 'rgba(30, 20, 50, 0.35)';
+    hill(0, H-GROUND_H-40, 160, 60);
+    hill(120, H-GROUND_H-30, 180, 50);
+    hill(280, H-GROUND_H-48, 170, 70);
+  }
+
+  function blob(x,y,w,h){
+    ctx.beginPath();
+    ctx.ellipse(x, y, w*0.5, h*0.7, 0, 0, Math.PI*2);
+    ctx.ellipse(x+w*0.28, y+h*0.1, w*0.35, h*0.6, 0, 0, Math.PI*2);
+    ctx.ellipse(x-w*0.28, y+h*0.1, w*0.3, h*0.55, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+  function hill(x,base,w,h){
+    ctx.beginPath();
+    ctx.moveTo(x, base+h);
+    ctx.quadraticCurveTo(x+w/2, base-h, x+w, base+h);
+    ctx.closePath(); ctx.fill();
+  }
+  function mix(a,b,t){
+    const pa=parseInt(a.slice(1),16), pb=parseInt(b.slice(1),16);
+    const ar=(pa>>16)&255, ag=(pa>>8)&255, ab=pa&255;
+    const br=(pb>>16)&255, bg=(pb>>8)&255, bb=pb&255;
+    const rr=Math.round(ar+(br-ar)*t), rg=Math.round(ag+(bg-ag)*t), rb=Math.round(ab+(bb-ab)*t);
+    return '#' + ((1<<24)+(rr<<16)+(rg<<8)+rb).toString(16).slice(1);
+  }
+
+  function drawPipes(){
+    for(const p of pipes){
+      const x = Math.round(p.x);
+      const gapY = p.gapY;
+      const gap = p.gap;
+      // top pipe body
+      drawPipeBody(x, 0, PIPE_W, gapY, true);
+      // bottom pipe body
+      const botY = gapY + gap;
+      drawPipeBody(x, botY, PIPE_W, H - GROUND_H - botY, false);
+    }
+  }
+  function drawPipeBody(x,y,w,h,top){
+    if(h <= 0) return;
+    // body
+    const g = ctx.createLinearGradient(x,0,x+w,0);
+    g.addColorStop(0,'#0a6b54');
+    g.addColorStop(0.25,'#14a37f');
+    g.addColorStop(0.5,'#4fd8ae');
+    g.addColorStop(0.75,'#11906f');
+    g.addColorStop(1,'#086b53');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+    // outline
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x+0.5, y+0.5, w-1, h-1);
+    // highlight stripe
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(x+8, y, 8, h);
+    // cap
+    const capH = 26;
+    const capY = top ? (y + h - capH) : y;
+    const capX = x - 5;
+    const capW = w + 10;
+    const cg = ctx.createLinearGradient(capX,0,capX+capW,0);
+    cg.addColorStop(0,'#0a6b54'); cg.addColorStop(0.3,'#1fc493'); cg.addColorStop(0.5,'#6fe6c1'); cg.addColorStop(0.75,'#11906f'); cg.addColorStop(1,'#075f49');
+    ctx.fillStyle = cg;
+    roundRect(capX, capY, capW, capH, 5);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+    ctx.stroke();
+    // cap lip
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.fillRect(capX+4, capY+3, capW-8, 4);
+  }
+
+  function roundRect(x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);
+    ctx.arcTo(x+w,y,x+w,y+h,r);
+    ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);
+    ctx.arcTo(x,y,x+w,y,r);
+    ctx.closePath();
+  }
+
+  function drawGround(){
+    const y = H - GROUND_H;
+    // dirt
+    const g = ctx.createLinearGradient(0,y,0,H);
+    g.addColorStop(0,'#5a3a2a');
+    g.addColorStop(1,'#2e1a12');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,y,W,GROUND_H);
+    // grass top
+    ctx.fillStyle = '#3aa35c';
+    ctx.fillRect(0,y,W,14);
+    ctx.fillStyle = '#2f8a4d';
+    ctx.fillRect(0,y+10,W,6);
+    // stripes
+    const speed = (gameState==='playing') ? currentSpeed()*slowMo : 0.6;
+    groundOffset = (groundOffset + speed) % 40;
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    for(let i=-40;i<W+40;i+=40){
+      ctx.beginPath();
+      ctx.moveTo(i - groundOffset, y+14);
+      ctx.lineTo(i+18 - groundOffset, y+14);
+      ctx.lineTo(i+6 - groundOffset, H);
+      ctx.lineTo(i-12 - groundOffset, H);
+      ctx.closePath(); ctx.fill();
+    }
+    // top highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(0,y, W, 2);
+  }
+  let groundOffset = 0;
+
+  function drawBird(){
+    ctx.save();
+    ctx.translate(BIRD_X, birdY);
+    const targetRot = useHandControl && handPresent && gameState==='playing' ? clamp((handTargetY - birdY)*0.003, -0.35, 0.35) : clamp(birdVel * 0.06, -0.5, 1.0);
+    birdRot += (targetRot - birdRot) * 0.2;
+    ctx.rotate(birdRot);
+
+    // body
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath(); ctx.ellipse(0,0,18,14,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#2b1055'; ctx.lineWidth = 2.2; ctx.stroke();
+
+    // belly
+    ctx.fillStyle = '#fff1a8';
+    ctx.beginPath(); ctx.ellipse(-2,4,10,7,0,0,Math.PI*2); ctx.fill();
+
+    // wing (animated)
+    const wingFlap = Math.sin(performance.now()*0.015) * 4;
+    const wingY = (gameState==='playing' && !useHandControl) ? (birdVel < 0 ? -5 : 3) : wingFlap*0.2;
+    ctx.save();
+    ctx.translate(-4, 2 + wingY*0.3);
+    ctx.rotate(-0.2 + wingY*0.04);
+    ctx.fillStyle = '#f2b705';
+    ctx.beginPath(); ctx.ellipse(0,0,9,5, -0.2, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#2b1055'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+
+    // eye
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(7,-4,5.5,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#2b1055'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#2b1055';
+    ctx.beginPath(); ctx.arc(8.5,-3.5,2.2,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(9.3,-4.3,0.8,0,Math.PI*2); ctx.fill();
+
+    // beak
+    ctx.fillStyle = '#ff8a3d';
+    ctx.beginPath();
+    ctx.moveTo(12, -1);
+    ctx.lineTo(24, 2);
+    ctx.lineTo(12, 6);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#2b1055'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(12,2); ctx.lineTo(20,2.5); ctx.stroke();
+
+    // cheek
+    ctx.fillStyle = 'rgba(255,93,115,0.35)';
+    ctx.beginPath(); ctx.arc(2,2,3.5,0,Math.PI*2); ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawParticles(){
+    for(const p of particles){
+      ctx.globalAlpha = clamp(p.life,0,1);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawScore(){
+    // score drawn in DOM for crispness; draw a subtle shadow on canvas during play
+    if(gameState === 'playing' || gameState === 'countdown' || gameState === 'paused'){
+      // nothing extra; DOM handles it
+    }
+  }
+
+  function drawCountdown(){
+    if(gameState !== 'countdown') return;
+    const elapsed = performance.now() - countdownTimer;
+    const n = 3 - Math.floor(elapsed/700);
+    const text = n > 0 ? String(n) : 'GO!';
+    const scale = 1 + 0.15 * Math.sin(elapsed*0.01);
+    ctx.save();
+    ctx.translate(W/2, H/2 - 40);
+    ctx.scale(scale, scale);
+    ctx.font = 'bold 72px Fredoka, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.fillText(text, 3, 4);
+    ctx.fillStyle = '#ffd23f';
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = '500 16px Inter, sans-serif';
+    ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,246,232,0.85)';
+    ctx.fillText(useHandControl ? 'Steer with your hand' : 'Tap / Space to flap', W/2, H/2 + 20);
+    ctx.restore();
+  }
+
+  function drawPlayingHints(){
+    if(gameState === 'ready'){
+      // gentle bobbing hint on canvas
+      const bob = Math.sin(performance.now()*0.004) * 6;
+      ctx.save();
+      ctx.globalAlpha = 0.7;
+      ctx.font = '600 15px Fredoka, sans-serif';
+      ctx.textAlign = 'center'; ctx.fillStyle = '#fff6e8';
+      ctx.fillText(useHandControl ? 'Hold ✌️ to start' : 'Press Space or tap to start', W/2, H*0.72 + bob);
+      ctx.restore();
+    }
+  }
+
+  function drawVignette(){
+    const g = ctx.createRadialGradient(W/2, H*0.45, H*0.2, W/2, H*0.5, H*0.75);
+    g.addColorStop(0,'rgba(0,0,0,0)');
+    g.addColorStop(1,'rgba(0,0,0,0.28)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+  }
+
+  function render(){
+    ctx.save();
+    clear();
+    // screen shake
+    if(shakeTime > 0){
+      const mag = shakeMag * (shakeTime/320);
+      ctx.translate((Math.random()-0.5)*mag, (Math.random()-0.5)*mag);
+    }
+
+    drawBackground();
+    drawPipes();
+    drawGround();
+    drawBird();
+    drawParticles();
+    drawVignette();
+    drawCountdown();
+    drawPlayingHints();
+
+    // flash
+    if(flashAlpha > 0.01){
+      ctx.fillStyle = `rgba(255,255,255,${flashAlpha})`;
+      ctx.fillRect(-10,-10,W+20,H+20);
+    }
+
+    // paused dim (canvas-side)
+    if(gameState === 'paused'){
+      ctx.fillStyle = 'rgba(10,8,20,0.25)';
+      ctx.fillRect(0,0,W,H);
+    }
+
+    ctx.restore();
+  }
+
+
+  // --- Main loop ---
+  function loop(ts){
+    requestAnimationFrame(loop);
+    if(!lastTime) lastTime = ts;
+    const dt = Math.min(48, ts - lastTime); // cap delta to avoid huge jumps
+    lastTime = ts;
+
+    // update shake/flash timers
+    if(shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+    if(flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt*0.0012);
+    if(gameState === 'gameover' && slowMo < 1) slowMo = Math.min(1, slowMo + dt*0.0015);
+
+    if(gameState === 'playing'){
+      stepPlaying(dt);
+    } else if(gameState === 'countdown'){
+      updateCountdown();
+      // gentle idle bob for bird
+      birdY = H/2 + Math.sin(ts*0.003)*8;
+      birdVel = Math.cos(ts*0.003)*0.5;
+      updateParticles();
+    } else if(gameState === 'ready' || gameState === 'intro'){
+      // idle animation
+      birdY = H/2 + Math.sin(ts*0.003)*10;
+      birdVel = Math.cos(ts*0.003)*0.6;
+      // drift clouds even on menu
+      for(const c of clouds){ c.x -= c.s*0.25; if(c.x + c.w < -20) c.x = W + rand(10,80); }
+    } else if(gameState === 'paused'){
+      // no physics update
+    } else if(gameState === 'gameover'){
+      // let particles fall
+      birdVel += mode.gravity * 0.4 * (dt/16.6667);
+      birdY += birdVel * (dt/16.6667) * 0.4;
+      if(birdY > H - GROUND_H - BIRD_R){ birdY = H - GROUND_H - BIRD_R; birdVel = 0; }
+      updateParticles();
+    }
+
+    render();
+  }
+
+  // --- Boot ---
+  function boot(){
+    initClouds();
+    initStars();
+    resetGame();
+    syncUI();
+    // show intro
+    introOverlay.classList.remove('hidden');
+    readyOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    gameoverOverlay.classList.add('hidden');
+    gameState = 'intro';
+    // size canvas CSS is handled; ensure crisp on DPR
+    fitCanvas();
+    window.addEventListener('resize', fitCanvas);
+    requestAnimationFrame(loop);
+  }
+
+  function fitCanvas(){
+    // Keep internal resolution fixed for consistent gameplay; CSS handles display size.
+    // But we can adjust container height on very small screens.
+    const stage = document.getElementById('stage');
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const aspect = 420/700;
+    let w = Math.min(420, vw - 8);
+    let h = Math.min(700, vh - 8);
+    // fit aspect
+    if(w/h > aspect) w = h * aspect;
+    else h = w / aspect;
+    stage.style.width = Math.floor(w) + 'px';
+    stage.style.height = Math.floor(h) + 'px';
+  }
+
+  // Prevent space scrolling
+  window.addEventListener('keydown', (e)=>{ if(['Space','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault(); }, {passive:false});
+
+  // pause when tab hidden
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden && gameState === 'playing') pauseGame();
+  });
+
+  boot();
+})();
 </script>
 </body>
 </html>

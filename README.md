@@ -1,34 +1,24 @@
-# 🐦 Hand Flappy Bird
+﻿# Hand Flap — Flappy Bird by Hand Gesture (v2)
 
-A Flappy Bird demo controlled entirely by your hand — no keyboard, no mouse. The bird follows your hand's height in real time using webcam hand tracking (MediaPipe Hands), all in a single HTML file.
+Play Flappy Bird in the browser using webcam hand tracking (MediaPipe). Move your hand up/down to steer the bird. Show a **peace sign** and hold it briefly to start/restart.
 
-![type](https://img.shields.io/badge/type-single--file%20HTML-33375c) ![tracking](https://img.shields.io/badge/tracking-MediaPipe%20Hands-9be564) ![build](https://img.shields.io/badge/build-none%20required-c3dc4e)
+## What's new in v2 (100+ improvements across gameplay, controls, UI, audio, and polish)
+- **Gameplay:** 3 difficulty modes (Easy/Normal/Hard), tuned gravity/gap/speed, progressive speed ramp, level system, countdown start, fair collision bounds, game-over delay, restart flow.
+- **Controls:** hand steering with adjustable sensitivity, two-finger start gesture with hold progress ring, keyboard (Space/W/Up), mouse/tap input, camera-optional mode.
+- **Scoring/progression:** live score, per-mode best score, pipes passed, survival time, level display, milestone toasts, medal awards (Bronze/Silver/Gold/Platinum), new-best detection.
+- **UX:** pause/resume (button/P/Esc), auto-pause on hidden tab, main menu/settings, clear status hints, toast messages, responsive canvas sizing.
+- **Audio/feel:** WebAudio SFX (flap/score/hit/milestone/start) with mute toggle, screen shake/flash, particles, smooth animation.
+- **Visuals:** animated bird, parallax clouds/stars/moon/hills, gradient pipes with caps, scrolling ground, vignette, polished overlays.
+- **Tech/quality:** single HTML file, localStorage persistence (settings + bests + stats), safer MediaPipe boot/error handling, no external assets besides CDN libs/fonts.
 
-## How to play
-
-- **Start / restart:** hold up **two fingers** (peace sign) steady for a moment
-- **Steer:** move your hand **up and down** — the bird follows your hand's height directly
-- Landmark tracking is drawn on the small camera overlay so you can see what the model sees
-
-## Run it
-
-Camera access requires a secure origin (`https://` or `localhost`), so serve the folder locally instead of opening the file directly:
-
-```bash
-git clone https://github.com/spritampatel99-max/hand-flappy-bird.git
-cd hand-flappy-bird
+## Run
+Open hand-flappy-bird.html directly, or serve locally:
+`ash
 python -m http.server 8000
-# open http://localhost:8000/hand-flappy-bird.html and allow camera access
-```
+`
 
-Then click **Turn on camera**, hold up two fingers, and fly.
-
-## Tech
-
-- Vanilla HTML/CSS/JavaScript in one file (`hand-flappy-bird.html`) — no build step, no dependencies to install
-- [MediaPipe Hands](https://google.github.io/mediapipe/solutions/hands.html) loaded from CDN for real-time hand-landmark tracking
-- HTML5 Canvas rendering for the game and camera overlay
+## Privacy
+Camera frames are processed locally in-browser for hand landmarks; no video is uploaded.
 
 ## License
-
-Released under the [MIT License](LICENSE).
+MIT
